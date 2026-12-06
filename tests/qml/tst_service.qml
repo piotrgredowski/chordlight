@@ -158,6 +158,7 @@ TestCase {
     compare(defaults.display.position, "bottom-center")
     compare(defaults.display.descriptionMode, "inline")
     compare(defaults.display.pillSize, "medium")
+    compare(defaults.display.pillRadius, "pill")
     compare(defaults.display.showChordBorder, true)
     compare(defaults.display.stackGap, "tight")
     compare(defaults.display.historyCount, 2)
@@ -172,6 +173,7 @@ TestCase {
         position: "top-right",
         descriptionMode: "below",
         pillSize: "large",
+        pillRadius: "rounded",
         showChordBorder: false,
         stackGap: "tight",
         historyCount: 1,
@@ -193,6 +195,7 @@ TestCase {
     compare(result.settings.display.position, "top-right")
     compare(result.settings.display.descriptionMode, "below")
     compare(result.settings.display.pillSize, "large")
+    compare(result.settings.display.pillRadius, "rounded")
     compare(result.settings.display.showChordBorder, false)
     compare(result.settings.display.stackGap, "tight")
     compare(result.settings.display.historyCount, 1)
@@ -203,6 +206,21 @@ TestCase {
     compare(result.settings.guide.keys.super, false)
     compare(result.settings.guide.keys.alt, true)
     compare(result.settings.debug.traceEnabled, true)
+  }
+
+  function test_pillRadiusValidationAndPersistence() {
+    compare(Model.normalizeSettings({}).display.pillRadius, "pill")
+    compare(Model.normalizeSettings({ display: { pillRadius: "square" } }).display.pillRadius, "pill")
+    var values = ["pill", "rounded"]
+    for (var i = 0; i < values.length; i++) {
+      var source = { display: { pillRadius: values[i] } }
+      var result = Model.parseSettingsToml(Model.serializeSettingsToml(source))
+      verify(result.ok)
+      compare(result.settings.display.pillRadius, values[i])
+    }
+    var invalid = ["8", "true", '"square"', '""']
+    for (var j = 0; j < invalid.length; j++)
+      verify(!Model.parseSettingsToml("[display]\npill_radius = " + invalid[j]).ok)
   }
 
   function test_backgroundOpacityValidationAndPersistence() {

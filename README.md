@@ -97,6 +97,7 @@ schema_version = 1
 position = "bottom-center"          # top-left, top-center, top-right, bottom-left, bottom-center, bottom-right
 description_mode = "inline"         # inline, below, hidden
 pill_size = "medium"                # small, medium, large
+pill_radius = "pill"                # pill, rounded
 show_chord_border = true           # false hides the outer border around each chord
 background_opacity = 84            # 0 (transparent) to 100 (opaque)
 stack_gap = "tight"                 # tight, default, loose

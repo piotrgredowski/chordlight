@@ -21,6 +21,7 @@ Panel {
   readonly property string previewPosition: service ? String(service.displayPosition || "bottom-center") : "bottom-center"
   readonly property string previewDescriptionMode: service ? String(service.descriptionMode || "inline") : "inline"
   readonly property int previewSizePercent: Math.round(GuideModel.pillSizeFactor(service ? service.pillSize : "medium") * 100)
+  readonly property string previewPillRadius: service ? String(service.pillRadius || "pill") : "pill"
   readonly property int previewStackSpacing: GuideModel.stackGapUnits(service ? service.stackGap : "tight")
   readonly property real previewPillHeight: previewPillHeightSample.implicitHeight
   readonly property int previewHistoryCount: service ? Number(service.historyCount) : 2
@@ -229,6 +230,7 @@ Panel {
     combo: "SUPER + SHIFT + K"
     description: "Preview shortcut"
     descriptionMode: root.previewDescriptionMode
+    pillRadius: root.previewPillRadius
     showChordBorder: root.service ? root.service.showChordBorder : true
     backgroundOpacity: root.service ? root.service.backgroundOpacity : 84
     sizeFactor: root.previewScale()
@@ -807,6 +809,7 @@ Panel {
                         combo: String(previewRow.modelData.combo || "")
                         description: String(previewRow.modelData.description || "")
                         descriptionMode: root.previewDescriptionMode
+                        pillRadius: root.previewPillRadius
                         showChordBorder: root.service ? root.service.showChordBorder : true
                         backgroundOpacity: root.service ? root.service.backgroundOpacity : 84
                         sizeFactor: root.previewScale()
@@ -1068,6 +1071,38 @@ Panel {
                     text: ["Small", "Medium", "Large"][index]
                     selected: root.previewSizePercent === modelData
                     onClicked: root.updateDisplaySetting("pillSize", ["small", "medium", "large"][index])
+                  }
+                }
+              }
+            }
+
+            PanelSeparator { width: parent.width; strength: 0.08 }
+
+            Column {
+              width: parent.width
+              spacing: Style.space(6)
+
+              Text {
+                text: "PILL RADIUS"
+                color: Color.foreground
+                opacity: 0.70
+                font.pixelSize: Style.font.caption
+                font.bold: true
+              }
+              Row {
+                width: parent.width
+                spacing: Style.space(4)
+                Repeater {
+                  model: [
+                    { label: "Pill", value: "pill" },
+                    { label: "Rounded", value: "rounded" }
+                  ]
+                  Button {
+                    required property var modelData
+                    width: (parent.width - Style.space(4)) / 2
+                    text: modelData.label
+                    selected: root.previewPillRadius === modelData.value
+                    onClicked: root.updateDisplaySetting("pillRadius", modelData.value)
                   }
                 }
               }

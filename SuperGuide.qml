@@ -192,6 +192,7 @@ Item {
     combo: "SUPER + SHIFT + K"
     description: "Sample shortcut"
     descriptionMode: root.displayDescriptionMode
+    pillRadius: root.service ? root.service.pillRadius : "pill"
     showChordBorder: root.service ? root.service.showChordBorder : true
     backgroundOpacity: root.service ? root.service.backgroundOpacity : 84
     sizeFactor: root.pillSizeFactor
@@ -386,6 +387,7 @@ Item {
                 combo: rowCombo
                 description: rowDescription
                 descriptionMode: root.displayDescriptionMode
+                pillRadius: root.service ? root.service.pillRadius : "pill"
                 showChordBorder: root.service ? root.service.showChordBorder : true
                 backgroundOpacity: root.service ? root.service.backgroundOpacity : 84
                 sizeFactor: root.pillSizeFactor

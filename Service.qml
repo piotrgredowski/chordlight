@@ -27,6 +27,7 @@ Item {
   property string displayPosition: "bottom-center"
   property string descriptionMode: "inline"
   property string pillSize: "medium"
+  property string pillRadius: "pill"
   property bool showChordBorder: true
   property int backgroundOpacity: 84
   property string stackGap: "tight"
@@ -508,6 +509,7 @@ Item {
         position: displayPosition,
         descriptionMode: descriptionMode,
         pillSize: pillSize,
+        pillRadius: pillRadius,
         showChordBorder: showChordBorder,
         backgroundOpacity: backgroundOpacity,
         stackGap: stackGap,
@@ -536,6 +538,7 @@ Item {
     displayPosition = next.display.position
     descriptionMode = next.display.descriptionMode
     pillSize = next.display.pillSize
+    pillRadius = next.display.pillRadius
     showChordBorder = next.display.showChordBorder
     backgroundOpacity = next.display.backgroundOpacity
     stackGap = next.display.stackGap
@@ -618,6 +621,7 @@ Item {
     else if (propertyName === "backgroundOpacity") next.display.backgroundOpacity = value
     else if (propertyName === "showChordBorder") next.display.showChordBorder = value
     else if (propertyName === "pillSize") next.display.pillSize = value
+    else if (propertyName === "pillRadius") next.display.pillRadius = value
     else if (propertyName === "stackGap") next.display.stackGap = value
     else if (propertyName === "historyCount") next.display.historyCount = value
     else if (propertyName === "stackDirection") next.display.stackDirection = value

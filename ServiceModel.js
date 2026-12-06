@@ -170,6 +170,7 @@ function defaultSettings() {
       position: "bottom-center",
       descriptionMode: "inline",
       pillSize: "medium",
+      pillRadius: "pill",
       showChordBorder: true,
       backgroundOpacity: 84,
       stackGap: "tight",
@@ -197,6 +198,7 @@ function normalizeSettings(raw) {
   var positions = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"]
   var descriptions = ["inline", "below", "hidden"]
   var sizes = ["small", "medium", "large"]
+  var radii = ["pill", "rounded"]
   var gaps = ["tight", "default", "loose"]
   var stackDirections = ["normal", "inverted"]
   var transparencies = ["faded", "balanced", "clear"]
@@ -209,6 +211,7 @@ function normalizeSettings(raw) {
       descriptionMode: descriptions.indexOf(display.descriptionMode) !== -1
         ? display.descriptionMode : defaults.display.descriptionMode,
       pillSize: sizes.indexOf(display.pillSize) !== -1 ? display.pillSize : defaults.display.pillSize,
+      pillRadius: radii.indexOf(display.pillRadius) !== -1 ? display.pillRadius : defaults.display.pillRadius,
       showChordBorder: typeof display.showChordBorder === "boolean"
         ? display.showChordBorder : defaults.display.showChordBorder,
       backgroundOpacity: typeof display.backgroundOpacity === "number"
@@ -305,7 +308,7 @@ function settingTomlType(section, key) {
   if (section === "" && key === "schema_version") return "integer"
   if (section === "display") {
     if (key === "show_chord_border") return "boolean"
-    if (["position", "description_mode", "pill_size", "stack_gap", "stack_direction", "history_transparency"].indexOf(key) !== -1)
+    if (["position", "description_mode", "pill_size", "pill_radius", "stack_gap", "stack_direction", "history_transparency"].indexOf(key) !== -1)
       return "string"
     if (key === "background_opacity" || key === "history_count" || key === "history_duration_seconds") return "integer"
   }
@@ -350,6 +353,7 @@ function parseSettingsToml(text) {
   var validPosition = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"]
   var validDescription = ["inline", "below", "hidden"]
   var validSize = ["small", "medium", "large"]
+  var validRadius = ["pill", "rounded"]
   var validGap = ["tight", "default", "loose"]
   var validStackDirection = ["normal", "inverted"]
   var validTransparency = ["faded", "balanced", "clear"]
@@ -359,6 +363,8 @@ function parseSettingsToml(text) {
     return { ok: false, error: "invalid-value-for-display.description_mode" }
   if (display.pill_size !== undefined && validSize.indexOf(display.pill_size) === -1)
     return { ok: false, error: "invalid-value-for-display.pill_size" }
+  if (display.pill_radius !== undefined && validRadius.indexOf(display.pill_radius) === -1)
+    return { ok: false, error: "invalid-value-for-display.pill_radius" }
   if (display.background_opacity !== undefined
       && (display.background_opacity < 0 || display.background_opacity > 100))
     return { ok: false, error: "invalid-value-for-display.background_opacity" }
@@ -384,6 +390,7 @@ function parseSettingsToml(text) {
         position: display.position,
         descriptionMode: display.description_mode,
         pillSize: display.pill_size,
+        pillRadius: display.pill_radius,
         showChordBorder: display.show_chord_border,
         backgroundOpacity: display.background_opacity,
         stackGap: display.stack_gap,
@@ -414,6 +421,7 @@ function serializeSettingsToml(raw) {
     "position = " + JSON.stringify(d.position),
     "description_mode = " + JSON.stringify(d.descriptionMode),
     "pill_size = " + JSON.stringify(d.pillSize),
+    "pill_radius = " + JSON.stringify(d.pillRadius),
     "show_chord_border = " + d.showChordBorder,
     "background_opacity = " + d.backgroundOpacity,
     "stack_gap = " + JSON.stringify(d.stackGap),
