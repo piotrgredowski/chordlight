@@ -95,6 +95,9 @@ Item {
   property string activeBridgeReloadSourceHash: ""
   property string pendingBridgeReloadSourceHash: ""
   property string lastBridgeReloadSourceHash: ""
+  property string cooldownBridgeReloadSourceHash: ""
+  property double lastSelfBridgeReloadAtMs: 0
+  property var bridgeReloadTimestamps: []
   property string manualSnippet: ""
   property string lastProtocolError: ""
   property int bridgeEventCount: 0
@@ -808,6 +811,8 @@ Item {
       integrationStateKnown = true
       deferredBridgeReloadSourceHash = ""
       pendingBridgeReloadSourceHash = ""
+      cooldownBridgeReloadSourceHash = ""
+      bridgeReloadCooldownTimer.stop()
       clearGuide("integration-removed")
     } else {
       integrationState = "error"
@@ -884,6 +889,15 @@ Item {
       if (payload !== "") handleProtocolEvent(payload)
       return
     }
+    if (Model.isSelfInitiatedConfigReload(
+          name,
+          catalogBridgeReloadProcess.running,
+          lastSelfBridgeReloadAtMs,
+          Date.now(),
+          2000)) {
+      recordDebugTrace("hyprland-self-reload-suppressed", { name: name.slice(0, 64) })
+      return
+    }
     if (Model.isCatalogChangeEvent(name)) {
       var pendingEvents = pendingCatalogChangeEvents.slice()
       if (pendingEvents.length < 64) pendingEvents.push(name.slice(0, 64))
@@ -903,6 +917,17 @@ Item {
         eventNames: root.pendingCatalogChangeEvents.slice()
       })
       root.regenerateCatalog("hyprland-event")
+    }
+  }
+
+  Timer {
+    id: bridgeReloadCooldownTimer
+    interval: 3000
+    repeat: false
+    onTriggered: {
+      var hash = root.cooldownBridgeReloadSourceHash
+      root.cooldownBridgeReloadSourceHash = ""
+      if (hash !== "") root.requestCatalogBridgeReload(hash)
     }
   }
 
@@ -938,6 +963,34 @@ Item {
           lastBridgeReloadSourceHash,
           activeBridgeReloadSourceHash,
           pendingBridgeReloadSourceHash)) return false
+    var nowMs = Date.now()
+    var guard = Model.evaluateBridgeReloadGuard(bridgeReloadTimestamps, nowMs, 30000, 3, 3000)
+    bridgeReloadTimestamps = guard.recentTimestamps
+    if (!guard.allowed) {
+      if (guard.reason === "cooldown") {
+        cooldownBridgeReloadSourceHash = generation.sourceHash
+        bridgeReloadCooldownTimer.interval = Math.max(100, Math.ceil(guard.retryAfterMs))
+        bridgeReloadCooldownTimer.restart()
+        recordDebugTrace("catalog-bridge-reload-deferred-cooldown", {
+          sourceHash: generation.sourceHash,
+          retryAfterMs: bridgeReloadCooldownTimer.interval
+        })
+        return true
+      }
+      cooldownBridgeReloadSourceHash = ""
+      bridgeReloadCooldownTimer.stop()
+      pendingBridgeReloadSourceHash = ""
+      deferredBridgeReloadSourceHash = ""
+      recordDebugTrace("catalog-bridge-reload-suppressed", {
+        reason: guard.reason,
+        sourceHash: generation.sourceHash,
+        attemptsInWindow: guard.recentTimestamps.length
+      })
+      return false
+    }
+    cooldownBridgeReloadSourceHash = ""
+    bridgeReloadCooldownTimer.stop()
+    bridgeReloadTimestamps = guard.recentTimestamps.concat([nowMs])
     activeBridgeReloadSourceHash = generation.sourceHash
     catalogBridgeReloadProcess.command = ["hyprctl", "reload"]
     catalogBridgeReloadProcess.running = true
@@ -1064,7 +1117,10 @@ Item {
     onExited: function(exitCode, exitStatus) {
       var completedHash = root.activeBridgeReloadSourceHash
       root.activeBridgeReloadSourceHash = ""
-      if (exitCode === 0) root.lastBridgeReloadSourceHash = completedHash
+      if (exitCode === 0) {
+        root.lastBridgeReloadSourceHash = completedHash
+        root.lastSelfBridgeReloadAtMs = Date.now()
+      }
       else root.setDiagnostic("integrationFailures", 1)
 
       if (root.pendingBridgeReloadSourceHash !== "") {

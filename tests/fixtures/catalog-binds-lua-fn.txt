@@ -1,0 +1,25 @@
+bind:
+	modmask: 64
+	key: Return
+	keycode: 0
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: kitty
+	description: Terminal, launch
+	submap: 
+	release: 0
+bindd:
+	modmask: 64
+	key: A
+	keycode: 0
+	catchall: false
+	description: Select all
+	dispatcher: function: 0x55aa1e7c3690
+	arg: 374
+bindd:
+	modmask: 64
+	key: C
+	keycode: 0
+	catchall: false
+	description: Universal copy
+	dispatcher: function: 0x55aa1e8a1020
+	arg: 11

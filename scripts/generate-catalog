@@ -16,6 +16,7 @@ MODIFIERS = {"SHIFT": 1, "CTRL": 4, "CONTROL": 4, "ALT": 8, "SUPER": 64}
 CANONICAL = ("SUPER", "SHIFT", "CTRL", "ALT")
 ALIASES = {"COMMA": "COMMA", "PERIOD": "PERIOD", "MINUS": "MINUS", "EQUAL": "EQUAL", "SLASH": "SLASH"}
 MOUSE_RE = re.compile(r"^(?:mouse|mouse:)", re.I)
+LUA_FUNCTION_RE = re.compile(r"^function:\s*0x[0-9a-fA-F]+$")
 DISPLAY_SYMBOLS = {
     "RETURN": "ENTER", "ESCAPE": "ESC", "BACKSPACE": "BACKSPACE",
     "SPACE": "SPACE", "TAB": "TAB", "MINUS": "-", "EQUAL": "=",
@@ -323,6 +324,11 @@ def build(args):
         description = value(record, "description")
         dispatcher = value(record, "dispatcher")
         argument = value(record, "arg", value(record, "argument"))
+        if LUA_FUNCTION_RE.match(dispatcher):
+            # Hyprland Lua binds report an ephemeral function pointer and
+            # luaL_ref registry index that change on every `hyprctl reload`.
+            dispatcher = "function"
+            argument = ""
         phase = "release" if value(record, "release").lower() in ("1", "true", "yes") else "press"
         submap = value(record, "submap")
         repeat = value(record, "repeat").lower() in ("1", "true", "yes")

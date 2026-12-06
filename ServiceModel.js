@@ -508,8 +508,23 @@ function isPolkitLayerEvent(name, data) {
     && String(data || "").trim() === "omarchy-polkit"
 }
 
+function isConfigReloadEvent(name) {
+  return ["configreloaded", "configreloadedv2"].indexOf(String(name || "")) !== -1
+}
+
 function isCatalogChangeEvent(name) {
-  return ["configreloaded", "configreloadedv2", "activelayout", "activekeyboardlayout", "keyboardlayout"].indexOf(String(name || "")) !== -1
+  return isConfigReloadEvent(name)
+    || ["activelayout", "activekeyboardlayout", "keyboardlayout"].indexOf(String(name || "")) !== -1
+}
+
+function isSelfInitiatedConfigReload(name, bridgeReloadRunning, lastSelfReloadAtMs, nowMs, suppressionWindowMs) {
+  if (!isConfigReloadEvent(name)) return false
+  if (bridgeReloadRunning === true) return true
+  var windowMs = Number(suppressionWindowMs)
+  if (!isFinite(windowMs) || windowMs <= 0) windowMs = 2000
+  var lastAt = Number(lastSelfReloadAtMs)
+  var now = Number(nowMs)
+  return isFinite(lastAt) && lastAt > 0 && isFinite(now) && now >= lastAt && (now - lastAt) < windowMs
 }
 
 function parseCatalogGeneration(raw, exitCode) {
@@ -549,6 +564,42 @@ function pendingBridgeReloadAfterCatalog(sourceHash, activeReloadHash) {
   var hash = String(sourceHash || "")
   if (!/^sha256:[0-9a-f]{64}$/.test(hash) || hash === String(activeReloadHash || "")) return ""
   return hash
+}
+
+function pruneBridgeReloadTimestamps(timestamps, nowMs, windowMs) {
+  var now = Number(nowMs)
+  var windowSize = Number(windowMs)
+  if (!Array.isArray(timestamps) || !isFinite(now) || !isFinite(windowSize) || windowSize <= 0)
+    return []
+  var kept = []
+  for (var i = 0; i < timestamps.length; i++) {
+    var ts = Number(timestamps[i])
+    if (isFinite(ts) && ts <= now && (now - ts) < windowSize) kept.push(ts)
+  }
+  return kept
+}
+
+function evaluateBridgeReloadGuard(recentTimestamps, nowMs, windowMs, maxAttempts, cooldownMs) {
+  var now = Number(nowMs)
+  var windowSize = isFinite(Number(windowMs)) && Number(windowMs) > 0 ? Number(windowMs) : 30000
+  var limit = isFinite(Number(maxAttempts)) && Number(maxAttempts) >= 1 ? Math.floor(Number(maxAttempts)) : 3
+  var cooldown = isFinite(Number(cooldownMs)) && Number(cooldownMs) >= 0 ? Number(cooldownMs) : 3000
+  var recent = pruneBridgeReloadTimestamps(recentTimestamps, now, windowSize)
+  if (recent.length >= limit) {
+    return { allowed: false, reason: "rate-limited", retryAfterMs: 0, recentTimestamps: recent }
+  }
+  if (isFinite(now) && recent.length > 0 && cooldown > 0) {
+    var elapsed = now - recent[recent.length - 1]
+    if (elapsed < cooldown) {
+      return {
+        allowed: false,
+        reason: "cooldown",
+        retryAfterMs: cooldown - elapsed,
+        recentTimestamps: recent
+      }
+    }
+  }
+  return { allowed: true, reason: "ok", retryAfterMs: 0, recentTimestamps: recent }
 }
 
 function isFullscreenEvent(name) {

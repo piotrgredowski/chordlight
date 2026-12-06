@@ -284,6 +284,38 @@ TestCase {
     verify(!Model.shouldReloadCatalogBridge(generation, "enabled", "", "", ""))
   }
 
+  function test_bridgeReloadLoopGuard() {
+    verify(Model.isConfigReloadEvent("configreloaded"))
+    verify(Model.isConfigReloadEvent("configreloadedv2"))
+    verify(!Model.isConfigReloadEvent("activelayout"))
+
+    verify(Model.isSelfInitiatedConfigReload("configreloaded", true, 0, 1000, 2000))
+    verify(Model.isSelfInitiatedConfigReload("configreloadedv2", false, 1000, 2500, 2000))
+    verify(!Model.isSelfInitiatedConfigReload("configreloaded", false, 1000, 3000, 2000))
+    verify(!Model.isSelfInitiatedConfigReload("activelayout", true, 1000, 1500, 2000))
+
+    var first = Model.evaluateBridgeReloadGuard([], 10000, 30000, 3, 3000)
+    verify(first.allowed)
+    compare(first.reason, "ok")
+
+    var duringCooldown = Model.evaluateBridgeReloadGuard([10000], 11500, 30000, 3, 3000)
+    verify(!duringCooldown.allowed)
+    compare(duringCooldown.reason, "cooldown")
+    compare(duringCooldown.retryAfterMs, 1500)
+
+    var afterCooldown = Model.evaluateBridgeReloadGuard([10000], 13000, 30000, 3, 3000)
+    verify(afterCooldown.allowed)
+
+    var capped = Model.evaluateBridgeReloadGuard([10000, 14000, 18000], 25000, 30000, 3, 3000)
+    verify(!capped.allowed)
+    compare(capped.reason, "rate-limited")
+    compare(capped.recentTimestamps.length, 3)
+
+    var recovered = Model.evaluateBridgeReloadGuard([10000, 14000, 18000], 41000, 30000, 3, 3000)
+    verify(recovered.allowed)
+    compare(recovered.recentTimestamps.length, 2)
+  }
+
   function test_lockStatusFailsClosed() {
     verify(Model.parseLockStatus("true\n", 0).ok)
     compare(Model.parseLockStatus("true\n", 0).locked, true)

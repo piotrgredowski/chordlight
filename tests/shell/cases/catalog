@@ -59,3 +59,18 @@ fi
 grep -q 'unsafe-output-directory' "$fixture/symlink.err"
 
 python3 "$root/tests/generator-stdin-regression.py"
+
+lua_out="$fixture/lua-state"
+lua_first=$("$root/scripts/generate-catalog" --hyprctl-file "$root/tests/fixtures/catalog-binds-lua-fn.txt" --keymap-file "$root/tests/fixtures/catalog-keymap.txt" --output-dir "$lua_out")
+printf '%s\n' "$lua_first" | jq -e '.ok == true and .changed == true and .bindingCount == 3' >/dev/null
+jq -e '.bindings[] | select(.description == "Select all") | .dispatcherKind == "function"' "$lua_out/catalog.json" >/dev/null
+jq -e '.bindings[] | select(.description == "Terminal, launch") | .dispatcherKind == "HL.Dispatcher(exec_cmd)"' "$lua_out/catalog.json" >/dev/null
+first_lua_hash=$(printf '%s\n' "$lua_first" | jq -r '.sourceHash')
+
+sed -e 's/0x55aa1e7c3690/0x7f991234abcd/g' \
+    -e 's/arg: 374/arg: 912/g' \
+    -e 's/0x55aa1e8a1020/0x7f991234ef01/g' \
+    -e 's/arg: 11/arg: 42/g' \
+    "$root/tests/fixtures/catalog-binds-lua-fn.txt" >"$fixture/catalog-binds-lua-fn-reloaded.txt"
+lua_second=$("$root/scripts/generate-catalog" --hyprctl-file "$fixture/catalog-binds-lua-fn-reloaded.txt" --keymap-file "$root/tests/fixtures/catalog-keymap.txt" --output-dir "$lua_out")
+printf '%s\n' "$lua_second" | jq -e --arg h "$first_lua_hash" '.ok == true and .changed == false and .sourceHash == $h' >/dev/null
